@@ -82,8 +82,13 @@ static const uint32_t k_psemuBit[5] = {
 static uint8_t g_setButtons[BTN_COUNT];
 static int g_resetHeld;
 
-/* ---- the picture ---- */
-static uint32_t g_video[PSEMU_LCD_WIDTH * PSEMU_LCD_HEIGHT];
+/* ---- the picture ----
+ * Handed out by GetVideoBgra and written whole on every frame drawn, so it is
+ * in no savestate (ECL_INVISIBLE). In a state, one stored after frames run
+ * without drawing (a Turbo seek's) held the last picture drawn before them,
+ * and one stored while playing the frame's own: the machine was the same but
+ * the states were not the same bytes (2026-12-11). */
+ECL_INVISIBLE static uint32_t g_video[PSEMU_LCD_WIDTH * PSEMU_LCD_HEIGHT];
 
 /* ---- the sound ---- */
 static int16_t g_audio[MAX_SAMPLES];

@@ -462,3 +462,27 @@ Not proved:
   real BIOS. The stand-in's `savedata` checks cover that path.
 - The 12 programs whose controls these presses did not reach.
 - Windows, macOS and aarch64, as before.
+
+## 2026-12-11: the picture is in no savestate
+
+With Turbo seek on, Chimera runs the frames of a seek without drawing them
+and stores states on the way. The picture the core hands out (`g_video` in
+`waterbox/cinterface.c`) was ordinary memory, so a state stored after
+frames run without drawing held the last picture drawn before them, and one
+stored while playing held the frame's own. The machine was the same, but the
+two states were not the same bytes, and TAStudio's check of its stored
+states, which compares whole states, called them bad. Every frame drawn
+writes the whole picture again, so it is now `ECL_INVISIBLE`: in no state.
+A state is 4096 bytes smaller (125226 to 121130 bytes at frame 300 of the
+test project).
+
+`run-gate.sh` runs Chimera's check of this (`chimera-run
+--check-turbo-states 100,320` on the stand-in BIOS's project), as every
+core's test script does (Chimera's docs/gates.md). Before the change it
+failed, naming `g_video`; it was seen to fail again with the picture put
+back into the state. With the real BIOS, the check also passed on
+pk_timing_bench and on one real app (Aliens) at frames 150, 300 and 599.
+
+Measured: `run-gate.sh` with `CHIMERA_ROOT` 20 ok, 0 failed; with the real
+BIOS too, 25 ok, 0 failed. `run-frontend.sh` 4 ok, 0 failed. Chimera's
+contract tests on a folder holding only this package: 0 failed.

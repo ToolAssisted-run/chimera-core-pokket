@@ -362,6 +362,15 @@ if [ -n "${CHIMERA_ROOT:-}" ] && [ -x "$runner" ] && [ -f "$package" ]; then
 		report "engine:project" FAIL "frames=$(value frames "$work/project.meta" 2>/dev/null) VRAM rows 1/0 $(row "$work/project.vram" 1 2>/dev/null)/$(row "$work/project.vram" 0 2>/dev/null); the runner said: $(tail -1 "$work/project.log" 2>/dev/null) $(tail -1 "$work/project.make.log" 2>/dev/null)"
 	fi
 
+	# a state stored after frames run without drawing, as a Turbo seek runs
+	# them, is the one stored after them drawn (Chimera's turbo states check)
+	if "$runner" --project "$work/clock.chimeraProject" "$package" --files "$files" "${fw[@]}" \
+		--check-turbo-states 100,320 > "$work/turbo.log" 2>&1; then
+		report "engine:turbo-states" PASS "states stored at frames 100 and 320 after frames run undrawn are the drawn ones, byte for byte"
+	else
+		report "engine:turbo-states" FAIL "$(grep "^turbo-states\|turbo states:" "$work/turbo.log" | tr "\n" " ")"
+	fi
+
 	# each read of the buttons reaches Chimera as it happens, and counting moves nothing
 	"$runner" --project "$work/clock.chimeraProject" "$package" --files "$files" "${fw[@]}" \
 		--dump "RAM=$work/plain.ram" > "$work/plain.log" 2>&1
@@ -378,6 +387,7 @@ if [ -n "${CHIMERA_ROOT:-}" ] && [ -x "$runner" ] && [ -f "$package" ]; then
 else
 	report "engine:project" SKIP "needs CHIMERA_ROOT with build/meson-linux/chimera-run and build/Cores/pokket.chimeraCore"
 	report "engine:input-polls" SKIP "needs CHIMERA_ROOT with build/meson-linux/chimera-run and build/Cores/pokket.chimeraCore"
+	report "engine:turbo-states" SKIP "needs CHIMERA_ROOT with build/meson-linux/chimera-run and build/Cores/pokket.chimeraCore"
 fi
 
 echo
